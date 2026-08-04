@@ -1,66 +1,37 @@
-﻿/* ==========================================
-   Sidebar Styles
-   ========================================== */
+﻿/* Sidebar — used as optional left nav (not yet mounted in PageLayout). */
 
 .sidebar {
   position: fixed;
-  top: 64px;
+  top: 60px;
   left: 0;
-  width: 260px;
-  height: calc(100vh - 64px);
+  width: 240px;
+  height: calc(100vh - 60px);
   background: var(--bg-white);
-  border-right: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-soft);
   display: flex;
   flex-direction: column;
-  transition: var(--transition);
   z-index: 900;
+  transition: transform 0.2s ease;
 }
-
-/* Logo Section */
 .sidebar-header {
   padding: 20px 20px 16px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-soft);
 }
-
 .sidebar-logo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--primary-blue);
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 20px; font-weight: 700;
+  color: var(--primary);
 }
+.sidebar-logo i { font-size: 22px; }
 
-.sidebar-logo i {
-  font-size: 24px;
-}
-
-/* Navigation */
-.sidebar-nav {
-  flex: 1;
-  padding: 16px 12px;
-  overflow-y: auto;
-}
-
-.sidebar-menu {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
+.sidebar-nav { flex: 1; padding: 14px 10px; overflow-y: auto; }
+.sidebar-menu { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .sidebar-menu-item {
   width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border: none;
-  background: none;
-  font-size: 14px;
-  font-weight: 500;
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 14px;
+  border: none; background: none;
+  font-size: 14px; font-weight: 500;
   color: var(--text-secondary);
   cursor: pointer;
   border-radius: var(--radius-md);
@@ -68,55 +39,19 @@
   position: relative;
   text-align: left;
 }
-
-.sidebar-menu-item i {
-  width: 20px;
-  text-align: center;
-  font-size: 16px;
-  color: var(--text-muted);
-  transition: var(--transition);
-}
-
-.sidebar-menu-item:hover {
-  background: var(--bg-body);
-  color: var(--text-primary);
-}
-
-.sidebar-menu-item:hover i {
-  color: var(--primary-blue);
-}
-
-/* Active State - Soft Blue */
-.sidebar-menu-item.active {
-  background: #EFF6FF;
-  color: #2563EB;
-  font-weight: 600;
-}
-
-.sidebar-menu-item.active i {
-  color: #2563EB;
-}
-
-/* Active Indicator - Clean */
+.sidebar-menu-item i { width: 20px; text-align: center; font-size: 15px; color: var(--text-muted); transition: var(--transition); }
+.sidebar-menu-item:hover { background: var(--primary-soft); color: var(--primary-dark); }
+.sidebar-menu-item:hover i { color: var(--primary); }
+.sidebar-menu-item.active { background: var(--primary-soft); color: var(--primary-dark); font-weight: 600; }
+.sidebar-menu-item.active i { color: var(--primary); }
 .active-indicator {
-  position: absolute;
-  right: 12px;
-  top: 50%;
+  position: absolute; right: 12px; top: 50%;
   transform: translateY(-50%);
-  width: 6px;
-  height: 6px;
-  background: #2563EB;
+  width: 6px; height: 6px;
+  background: var(--primary);
   border-radius: 50%;
 }
-
-/* Responsive */
 @media (max-width: 1024px) {
-  .sidebar {
-    transform: translateX(-100%);
-  }
-  
-  .sidebar.open {
-    transform: translateX(0);
-    box-shadow: var(--shadow-lg);
-  }
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-lg); }
 }

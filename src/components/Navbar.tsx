@@ -1,383 +1,225 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+﻿import React, { useState, useRef, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import './Navbar.css';
+import { storageService } from '../services/storage.service';
 
 /**
- * Navbar Component
- * - Logo, Mega Menus, search bar, notification, user profile mega menu
+ * Navbar — top bar with mega menus, search, notifications, profile.
+ * Responsive: collapses search and profile text on small screens.
  */
 interface NavbarProps {
   onMenuToggle?: () => void;
 }
 
+interface MenuItem { path: string; label: string; desc: string; icon: string; tone: string; }
+interface MenuColumn { title: string; icon: string; items: MenuItem[]; }
+
+const megaMenus: Record<string, MenuColumn[]> = {
+  operasional: [
+    {
+      title: 'Kasir & Transaksi', icon: 'fa-cash-register',
+      items: [
+        { path: '/kasir-baru',        label: 'Kasir Baru',        desc: 'Mulai transaksi baru',   icon: 'fa-plus',         tone: 'bg-emerald' },
+        { path: '/riwayat-transaksi', label: 'Riwayat Transaksi', desc: 'Lihat semua transaksi',  icon: 'fa-list-alt',     tone: 'bg-teal' },
+        { path: '/retur-refund',      label: 'Retur & Refund',    desc: 'Kelola pengembalian',    icon: 'fa-undo',         tone: 'bg-amber' },
+      ],
+    },
+    {
+      title: 'Stok & Produk', icon: 'fa-boxes',
+      items: [
+        { path: '/tambah-produk', label: 'Tambah Produk', desc: 'Produk baru',           icon: 'fa-plus-circle', tone: 'bg-green' },
+        { path: '/daftar-produk', label: 'Daftar Produk', desc: 'Semua produk',          icon: 'fa-box',         tone: 'bg-blue' },
+        { path: '/kategori',      label: 'Kategori',      desc: 'Kelompokkan produk',    icon: 'fa-tags',        tone: 'bg-indigo' },
+        { path: '/manage-stok',   label: 'Manage Stok',   desc: 'Inventori & pergerakan', icon: 'fa-warehouse',  tone: 'bg-cyan' },
+      ],
+    },
+    {
+      title: 'Laporan', icon: 'fa-chart-line',
+      items: [
+        { path: '/laporan-penjualan', label: 'Penjualan', desc: 'Grafik & analitik',  icon: 'fa-chart-bar', tone: 'bg-green' },
+        { path: '/laporan-stok',      label: 'Stok',      desc: 'Pergerakan barang',  icon: 'fa-boxes',     tone: 'bg-amber' },
+        { path: '/laporan-keuangan',  label: 'Keuangan',  desc: 'Laba rugi',          icon: 'fa-wallet',    tone: 'bg-purple' },
+      ],
+    },
+  ],
+  pengaturan: [
+    {
+      title: 'Master Data', icon: 'fa-database',
+      items: [
+        { path: '/pelanggan', label: 'Pelanggan', desc: 'Manajemen pelanggan', icon: 'fa-users', tone: 'bg-emerald' },
+        { path: '/supplier',  label: 'Supplier',  desc: 'Manajemen supplier',  icon: 'fa-truck', tone: 'bg-blue' },
+      ],
+    },
+    {
+      title: 'Sistem', icon: 'fa-sliders',
+      items: [
+        { path: '/outlet',     label: 'Outlet',      desc: 'Cabang & toko',    icon: 'fa-store',       tone: 'bg-teal' },
+        { path: '/role-akses', label: 'Role & Akses', desc: 'Permission user',  icon: 'fa-user-shield', tone: 'bg-indigo' },
+        { path: '/integrasi',  label: 'Integrasi',   desc: 'Koneksi pihak 3',  icon: 'fa-plug',        tone: 'bg-purple' },
+      ],
+    },
+    {
+      title: 'Akun', icon: 'fa-user',
+      items: [
+        { path: '/profile', label: 'Profil', desc: 'Akun saya',   icon: 'fa-id-badge', tone: 'bg-cyan' },
+        { path: '/logout',  label: 'Keluar', desc: 'Akhiri sesi', icon: 'fa-sign-out', tone: 'bg-red' },
+      ],
+    },
+  ],
+};
+
+const navMenuNames: Array<{ key: keyof typeof megaMenus; label: string }> = [
+  { key: 'operasional', label: 'Operasional' },
+  { key: 'pengaturan',  label: 'Pengaturan' },
+];
+
 export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle }) => {
   const [searchValue, setSearchValue] = useState('');
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const location = useLocation();
-  
-  // Close menu when clicking outside
+  const navigate = useNavigate();
+
+  // Close menu on outside click.
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+    const handler = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setActiveMenu(null);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  // Close menu on route change
-  useEffect(() => {
-    setActiveMenu(null);
-  }, [location]);
-
-  const toggleMenu = (menuName: string) => {
-    setActiveMenu(activeMenu === menuName ? null : menuName);
+  const toggleMenu = (name: string) => setActiveMenu((cur) => (cur === name ? null : name));
+  const onSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchValue.trim();
+    if (!q) return;
+    navigate(`/daftar-produk?q=${encodeURIComponent(q)}`);
+    setSearchValue('');
   };
 
-  // Mock user data
-  const employee = { name: 'Admin', role: 'Administrator' };
+  const employee = storageService.getEmployee();
+  const initials = (employee?.name || 'A').slice(0, 1).toUpperCase();
+
+  const onLogout = () => {
+    storageService.clearAuth();
+    navigate('/login');
+  };
 
   return (
     <nav className="navbar" ref={menuRef}>
       <div className="navbar-left">
-        {/* Mobile menu toggle */}
-        <button className="menu-toggle" onClick={onMenuToggle}>
+        <button className="menu-toggle" onClick={onMenuToggle} aria-label="Buka menu">
           <i className="fas fa-bars"></i>
         </button>
-        
-        {/* Logo */}
+
         <Link to="/dashboard" className="navbar-logo">
           <i className="fas fa-store"></i>
           <span>POSKU</span>
         </Link>
 
-        {/* Mega Menu 1: Operasional */}
-        <div className="mega-menu-wrapper">
-          <button 
-            className={`mega-menu-trigger ${activeMenu === 'operasional' ? 'active' : ''}`}
-            onClick={() => toggleMenu('operasional')}
-          >
-            <span>Operasional</span>
-            <i className={`fas fa-chevron-${activeMenu === 'operasional' ? 'up' : 'down'}`}></i>
-          </button>
-          
-          {activeMenu === 'operasional' && (
-            <div className="mega-menu-dropdown animate-fade-in">
-              <div className="mega-menu-content">
-                {/* Column 1: Kasir & Transaksi */}
-                <div className="mega-menu-column">
-                  <h4 className="mega-menu-title">
-                    <i className="fas fa-cash-register"></i> Kasir & Transaksi
-                  </h4>
-                  <ul className="mega-menu-list">
-                    <li>
-                      <Link to="/kasir-baru" className="mega-menu-item">
-                        <div className="mega-menu-icon bg-blue">
-                          <i className="fas fa-plus"></i>
-                        </div>
-                        <div className="mega-menu-text">
-                          <span className="mega-menu-label">Kasir Baru</span>
-                          <span className="mega-menu-desc">Mulai transaksi baru</span>
-                        </div>
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/riwayat-transaksi" className="mega-menu-item">
-                        <div className="mega-menu-icon bg-green">
-                          <i className="fas fa-list-alt"></i>
-                        </div>
-                        <div className="mega-menu-text">
-                          <span className="mega-menu-label">Riwayat Transaksi</span>
-                          <span className="mega-menu-desc">Lihat semua transaksi</span>
-                        </div>
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/retur-refund" className="mega-menu-item">
-                        <div className="mega-menu-icon bg-orange">
-                          <i className="fas fa-undo"></i>
-                        </div>
-                        <div className="mega-menu-text">
-                          <span className="mega-menu-label">Retur & Refund</span>
-                          <span className="mega-menu-desc">Kelola pengembalian</span>
-                        </div>
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
+        {navMenuNames.map((m) => (
+          <div className="mega-menu-wrapper" key={m.key}>
+            <button
+              className={`mega-menu-trigger ${activeMenu === m.key ? 'active' : ''}`}
+              onClick={() => toggleMenu(m.key)}
+              aria-expanded={activeMenu === m.key}
+            >
+              <span>{m.label}</span>
+              <i className={`fas fa-chevron-${activeMenu === m.key ? 'up' : 'down'}`}></i>
+            </button>
 
-                {/* Column 2: Stok & Produk */}
-                <div className="mega-menu-column">
-                  <h4 className="mega-menu-title">
-                    <i className="fas fa-boxes"></i> Stok & Produk
-                  </h4>
-                  <ul className="mega-menu-list">
-                    <li>
-                      <Link to="/tambah-produk" className="mega-menu-item">
-                        <div className="mega-menu-icon bg-purple">
-                          <i className="fas fa-plus-circle"></i>
-                        </div>
-                        <div className="mega-menu-text">
-                          <span className="mega-menu-label">Tambah Produk</span>
-                          <span className="mega-menu-desc">Tambah item baru</span>
-                        </div>
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/daftar-produk" className="mega-menu-item">
-                        <div className="mega-menu-icon bg-teal">
-                          <i className="fas fa-list"></i>
-                        </div>
-                        <div className="mega-menu-text">
-                          <span className="mega-menu-label">Daftar Produk</span>
-                          <span className="mega-menu-desc">Lihat semua produk</span>
-                        </div>
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/kategori" className="mega-menu-item">
-                        <div className="mega-menu-icon bg-pink">
-                          <i className="fas fa-tags"></i>
-                        </div>
-                        <div className="mega-menu-text">
-                          <span className="mega-menu-label">Kategori</span>
-                          <span className="mega-menu-desc">Kelola kategori</span>
-                        </div>
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/manage-stok" className="mega-menu-item">
-                        <div className="mega-menu-icon bg-indigo">
-                          <i className="fas fa-warehouse"></i>
-                        </div>
-                        <div className="mega-menu-text">
-                          <span className="mega-menu-label">Manage Stok</span>
-                          <span className="mega-menu-desc">Kontrol inventori</span>
-                        </div>
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
-
-                {/* Column 3: Pelanggan & Supplier */}
-                <div className="mega-menu-column">
-                  <h4 className="mega-menu-title">
-                    <i className="fas fa-users"></i> Pelanggan & Supplier
-                  </h4>
-                  <ul className="mega-menu-list">
-                    <li>
-                      <Link to="/pelanggan" className="mega-menu-item">
-                        <div className="mega-menu-icon bg-cyan">
-                          <i className="fas fa-user-friends"></i>
-                        </div>
-                        <div className="mega-menu-text">
-                          <span className="mega-menu-label">Pelanggan</span>
-                          <span className="mega-menu-desc">Kelola pelanggan</span>
-                        </div>
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/supplier" className="mega-menu-item">
-                        <div className="mega-menu-icon bg-amber">
-                          <i className="fas fa-truck"></i>
-                        </div>
-                        <div className="mega-menu-text">
-                          <span className="mega-menu-label">Supplier</span>
-                          <span className="mega-menu-desc">Kelola supplier</span>
-                        </div>
-                      </Link>
-                    </li>
-                  </ul>
+            {activeMenu === m.key && (
+              <div className="mega-menu-dropdown">
+                <div className="mega-menu-content">
+                  {megaMenus[m.key].map((col) => (
+                    <div className="mega-menu-column" key={col.title}>
+                      <h4 className="mega-menu-title">
+                        <i className={`fas ${col.icon}`}></i> {col.title}
+                      </h4>
+                      <ul className="mega-menu-list">
+                        {col.items.map((it) => (
+                          <li key={it.path}>
+                            <Link to={it.path} className="mega-menu-item">
+                              <span className={`icon-bg icon-bg-sm ${it.tone}`}>
+                                <i className={`fas ${it.icon}`}></i>
+                              </span>
+                              <span className="mega-menu-text">
+                                <span className="mega-menu-label">{it.label}</span>
+                                <span className="mega-menu-desc">{it.desc}</span>
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
                 </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        ))}
 
-        {/* Mega Menu 2: Analisis & Pengaturan */}
-        <div className="mega-menu-wrapper">
-          <button 
-            className={`mega-menu-trigger ${activeMenu === 'analisis' ? 'active' : ''}`}
-            onClick={() => toggleMenu('analisis')}
-          >
-            <span>Analisis & Pengaturan</span>
-            <i className={`fas fa-chevron-${activeMenu === 'analisis' ? 'up' : 'down'}`}></i>
-          </button>
-          
-          {activeMenu === 'analisis' && (
-            <div className="mega-menu-dropdown animate-fade-in">
-              <div className="mega-menu-content">
-                {/* Column 1: Analisis */}
-                <div className="mega-menu-column">
-                  <h4 className="mega-menu-title">
-                    <i className="fas fa-chart-line"></i> Analisis
-                  </h4>
-                  <ul className="mega-menu-list">
-                    <li>
-                      <Link to="/laporan-penjualan" className="mega-menu-item">
-                        <div className="mega-menu-icon bg-blue">
-                          <i className="fas fa-chart-bar"></i>
-                        </div>
-                        <div className="mega-menu-text">
-                          <span className="mega-menu-label">Laporan Penjualan</span>
-                          <span className="mega-menu-desc">Analisa penjualan</span>
-                        </div>
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/laporan-stok" className="mega-menu-item">
-                        <div className="mega-menu-icon bg-green">
-                          <i className="fas fa-boxes"></i>
-                        </div>
-                        <div className="mega-menu-text">
-                          <span className="mega-menu-label">Laporan Stok</span>
-                          <span className="mega-menu-desc">Analisa inventori</span>
-                        </div>
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/laporan-keuangan" className="mega-menu-item">
-                        <div className="mega-menu-icon bg-purple">
-                          <i className="fas fa-wallet"></i>
-                        </div>
-                        <div className="mega-menu-text">
-                          <span className="mega-menu-label">Laporan Keuangan</span>
-                          <span className="mega-menu-desc">Analisa keuangan</span>
-                        </div>
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
-
-                {/* Column 2: Pengaturan */}
-                <div className="mega-menu-column">
-                  <h4 className="mega-menu-title">
-                    <i className="fas fa-cogs"></i> Pengaturan
-                  </h4>
-                  <ul className="mega-menu-list">
-                    <li>
-                      <Link to="/outlet" className="mega-menu-item">
-                        <div className="mega-menu-icon bg-teal">
-                          <i className="fas fa-store-alt"></i>
-                        </div>
-                        <div className="mega-menu-text">
-                          <span className="mega-menu-label">Outlet</span>
-                          <span className="mega-menu-desc">Kelola cabang</span>
-                        </div>
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/role-akses" className="mega-menu-item">
-                        <div className="mega-menu-icon bg-cyan">
-                          <i className="fas fa-user-shield"></i>
-                        </div>
-                        <div className="mega-menu-text">
-                          <span className="mega-menu-label">Role & Akses</span>
-                          <span className="mega-menu-desc">Manage permissions</span>
-                        </div>
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/integrasi" className="mega-menu-item">
-                        <div className="mega-menu-icon bg-amber">
-                          <i className="fas fa-plug"></i>
-                        </div>
-                        <div className="mega-menu-text">
-                          <span className="mega-menu-label">Integrasi</span>
-                          <span className="mega-menu-desc">Payment & APIs</span>
-                        </div>
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
+        <form className="navbar-search" onSubmit={onSearchSubmit} role="search">
+          <i className="fas fa-search"></i>
+          <input
+            ref={searchRef}
+            type="text"
+            value={searchValue}
+            onChange={(e) => setSearchValue(e.target.value)}
+            placeholder="Cari produk, transaksi..."
+          />
+        </form>
       </div>
 
-      {/* Search Bar */}
-      <div className="navbar-search">
-        <i className="fas fa-search"></i>
-        <input
-          type="text"
-          placeholder="Search..."
-          value={searchValue}
-          onChange={(e) => setSearchValue(e.target.value)}
-        />
-      </div>
-
-      {/* Right Side */}
       <div className="navbar-right">
-        {/* Notification Icon */}
-        <button className="navbar-icon-btn">
+        <button
+          className="navbar-icon-btn only-mobile"
+          onClick={() => searchRef.current?.focus()}
+          aria-label="Cari"
+        >
+          <i className="fas fa-search"></i>
+        </button>
+
+        <button className="navbar-icon-btn" aria-label="Notifikasi">
           <i className="fas fa-bell"></i>
           <span className="notification-badge">3</span>
         </button>
 
-        {/* User Profile with Mega Menu */}
         <div className="user-menu-wrapper">
-          <button 
+          <button
             className={`navbar-profile ${activeMenu === 'user' ? 'active' : ''}`}
             onClick={() => toggleMenu('user')}
+            aria-expanded={activeMenu === 'user'}
           >
-            <div className="profile-avatar">
-              {employee?.name?.charAt(0).toUpperCase() || 'U'}
-            </div>
-            <div className="profile-info">
-              <span className="profile-name">{employee?.name || 'User'}</span>
-              <span className="profile-role">{employee?.role || 'Guest'}</span>
-            </div>
+            <span className="profile-avatar">{initials}</span>
+            <span className="profile-info">
+              <span className="profile-name">{employee?.name || 'Admin'}</span>
+              <span className="profile-role">{employee?.role || 'Administrator'}</span>
+            </span>
             <i className={`fas fa-chevron-${activeMenu === 'user' ? 'up' : 'down'} profile-chevron`}></i>
           </button>
 
           {activeMenu === 'user' && (
-            <div className="user-menu-dropdown animate-fade-in">
+            <div className="user-menu-dropdown">
               <div className="user-menu-header">
-                <div className="user-menu-avatar">
-                  {employee?.name?.charAt(0).toUpperCase() || 'U'}
-                </div>
+                <span className="user-menu-avatar">{initials}</span>
                 <div className="user-menu-info">
-                  <span className="user-menu-name">{employee?.name || 'User'}</span>
-                  <span className="user-menu-email">admin@posku.com</span>
+                  <span className="user-menu-name">{employee?.name || 'Admin'}</span>
+                  <span className="user-menu-email">{employee?.username || 'admin@posku.id'}</span>
                 </div>
               </div>
               <div className="user-menu-divider"></div>
               <ul className="user-menu-list">
+                <li><Link to="/profile"  className="user-menu-item"><i className="fas fa-user"></i> Profil Saya</Link></li>
+                <li><Link to="/outlet"    className="user-menu-item"><i className="fas fa-store"></i> Outlet</Link></li>
+                <li><Link to="/integrasi" className="user-menu-item"><i className="fas fa-plug"></i> Integrasi</Link></li>
                 <li>
-                  <a href="#profile" className="user-menu-item">
-                    <i className="fas fa-user"></i>
-                    <span>Profil Saya</span>
-                  </a>
-                </li>
-                <li>
-                  <a href="#settings" className="user-menu-item">
-                    <i className="fas fa-cog"></i>
-                    <span>Pengaturan</span>
-                  </a>
-                </li>
-                <li>
-                  <a href="#switch-outlet" className="user-menu-item">
-                    <i className="fas fa-store"></i>
-                    <span>Ganti Outlet</span>
-                  </a>
-                </li>
-                <li>
-                  <a href="#roles" className="user-menu-item">
-                    <i className="fas fa-user-shield"></i>
-                    <span>Role & Akses</span>
-                  </a>
-                </li>
-              </ul>
-              <div className="user-menu-divider"></div>
-              <ul className="user-menu-list">
-                <li>
-                  <a href="#logout" className="user-menu-item logout">
-                    <i className="fas fa-sign-out-alt"></i>
-                    <span>Logout</span>
-                  </a>
+                  <button type="button" className="user-menu-item logout" onClick={onLogout} style={{ width: '100%', background: 'none', border: 'none', textAlign: 'left' }}>
+                    <i className="fas fa-sign-out-alt"></i> Keluar
+                  </button>
                 </li>
               </ul>
             </div>

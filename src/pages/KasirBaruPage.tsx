@@ -1,82 +1,88 @@
-﻿import React from 'react';
+﻿import React, { useState } from 'react';
 import { PageLayout } from '../components/PageLayout';
+import { KasirHeader } from '../components/KasirHeader';
+import { SearchScanBar } from '../components/SearchScanBar';
+import { ProductGrid } from '../components/ProductGrid';
+import { CartPanel } from '../components/CartPanel';
+import { HoldOrderDrawer } from '../components/HoldOrderDrawer';
+import { KbdHint } from '../components/KbdHint';
+import { useKasir } from '../lib/useKasir';
+import { mockProducts } from '../lib/mockKasir';
 
-/**
- * Kasir Baru Page - Halaman transaksi kasir baru
- */
 const KasirBaruPage: React.FC = () => {
-  // Sample products
-  const products = [
-    { id: 1, name: 'Kopi Luwak', price: 45000, stock: 50, category: 'Kopi' },
-    { id: 2, name: 'Kopi Robusta', price: 35000, stock: 100, category: 'Kopi' },
-    { id: 3, name: 'Kopi Arabika', price: 40000, stock: 75, category: 'Kopi' },
-    { id: 4, name: 'Teh Hijau', price: 25000, stock: 80, category: 'Teh' },
-    { id: 5, name: 'Kopi Susu', price: 30000, stock: 60, category: 'Minuman' },
-    { id: 6, name: 'Teh Melati', price: 22000, stock: 45, category: 'Teh' },
-  ];
+  const k = useKasir();
+  const [holdOpen, setHoldOpen] = useState(false);
 
-  const categories = ['Semua', 'Kopi', 'Teh', 'Minuman'];
+  // Scan handler: lookup by barcode then addItem
+  const onScan = (code: string) => {
+    const found = mockProducts.find((p) => p.barcode === code || p.sku.toLowerCase() === code.toLowerCase());
+    if (found) {
+      k.addItem(found);
+      k.scanRef.current?.focus();
+    } else {
+      k.scanRef.current?.focus();
+    }
+  };
 
   return (
-    <PageLayout title="Kasir Baru" subtitle="Mulai transaksi baru">
-      <div className="charts-grid">
-        {/* Product List */}
-        <section className="chart-section">
-          <div className="section-header">
-            <h2 className="section-title">Pilih Produk</h2>
-            <div className="flex gap-2">
-              {categories.map((cat) => (
-                <button key={cat} className="btn btn-sm btn-secondary">{cat}</button>
-              ))}
-            </div>
-          </div>
-          <div className="product-grid">
-            {products.map((product) => (
-              <button key={product.id} className="product-card">
-                <div className="product-card-icon bg-blue-100">
-                  <i className="fas fa-coffee text-blue-600"></i>
-                </div>
-                <div className="product-card-info">
-                  <span className="product-card-name">{product.name}</span>
-                  <span className="product-card-category">{product.category}</span>
-                </div>
-                <div className="product-card-price">Rp {product.price.toLocaleString('id-ID')}</div>
-                <div className="product-card-stock">Stok: {product.stock}</div>
-              </button>
-            ))}
-          </div>
-        </section>
+    <PageLayout
+      title="Kasir Baru"
+      subtitle="Transaksi cepat · scan · voucher · multi-payment"
+      actions={
+        <span className="badge badge-success" style={{ alignSelf: 'center' }}>
+          <i className="fas fa-bolt" style={{ marginRight: 4 }}></i> Mode Cepat
+        </span>
+      }
+    >
+      <KasirHeader shift={k.shift} holdOrders={k.holdOrders} onOpenHold={() => setHoldOpen(true)} />
 
-        {/* Cart */}
-        <section className="chart-section">
-          <div className="section-header">
-            <h2 className="section-title">Keranjang</h2>
-            <button className="btn-link text-red-500">Clear</button>
-          </div>
-          <div className="cart-empty">
-            <i className="fas fa-shopping-cart text-slate-300 text-4xl mb-3"></i>
-            <p className="text-slate-500">Keranjang kosong</p>
-            <p className="text-slate-400 text-sm">Pilih produk untuk memulai</p>
-          </div>
-          <div className="cart-summary">
-            <div className="cart-row">
-              <span className="text-slate-600">Subtotal</span>
-              <span className="font-medium">Rp 0</span>
-            </div>
-            <div className="cart-row">
-              <span className="text-slate-600">Pajak (10%)</span>
-              <span className="font-medium">Rp 0</span>
-            </div>
-            <div className="cart-row cart-total">
-              <span>Total</span>
-              <span>Rp 0</span>
-            </div>
-            <button className="btn btn-primary w-full mt-4">
-              <i className="fas fa-credit-card mr-2"></i> Bayar
-            </button>
-          </div>
-        </section>
+      <div className="kasir-grid">
+        <div>
+          <SearchScanBar
+            search={k.search}
+            onSearch={k.setSearch}
+            onScan={onScan}
+            scanRef={k.scanRef}
+            categories={k.categories}
+            activeCategory={k.activeCategory}
+            onCategory={k.setActiveCategory}
+          />
+          <ProductGrid
+            products={k.filtered}
+            page={k.page}
+            pageSize={k.pageSize}
+            onPage={k.setPage}
+            onAdd={k.addItem}
+          />
+          <KbdHint />
+        </div>
+
+        <CartPanel
+          cart={k.cart}
+          totals={k.totals}
+          itemDiscountPct={k.itemDiscountPct}
+          setItemDiscountPct={k.setItemDiscountPct}
+          voucher={k.voucher}
+          applyVoucher={k.applyVoucher}
+          removeVoucher={k.removeVoucher}
+          payment={k.payment}
+          setPayment={k.setPayment}
+          incQty={k.incQty}
+          decQty={k.decQty}
+          setQty={k.setQty}
+          removeItem={k.removeItem}
+          clearCart={k.clearCart}
+          holdCart={k.holdCart}
+        />
       </div>
+
+      <HoldOrderDrawer
+        open={holdOpen}
+        onClose={() => setHoldOpen(false)}
+        holdOrders={k.holdOrders}
+        onRecall={k.recallOrder}
+        onRemove={k.removeHold}
+      />
     </PageLayout>
   );
 };
