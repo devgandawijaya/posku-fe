@@ -1,67 +1,50 @@
 ﻿import React from 'react';
 import { PageLayout } from '../components/PageLayout';
-import { SummaryCard } from '../components/SummaryCard';
+import PelangganHeader from '../components/PelangganHeader';
+import PelangganKpi from '../components/PelangganKpi';
+import PelangganCharts from '../components/PelangganCharts';
+import PelangganTable from '../components/PelangganTable';
+import { usePelanggan } from '../lib/usePelanggan';
 
-/**
- * Pelanggan Page
- */
+const noop = (label: string) => alert(`Aksi "${label}" diproses (mock).`);
+
 const PelangganPage: React.FC = () => {
-  const customers = [
-    { id: 1, name: 'Ahmad Rizal', email: 'ahmad@example.com', phone: '081234567890', transactions: 25, spent: 2500000 },
-    { id: 2, name: 'Siti Nurhaliza', email: 'siti@example.com', phone: '081234567891', transactions: 18, spent: 1800000 },
-    { id: 3, name: 'Budi Santoso', email: 'budi@example.com', phone: '081234567892', transactions: 12, spent: 1200000 },
-    { id: 4, name: 'Dewi Lestari', email: 'dewi@example.com', phone: '081234567893', transactions: 8, spent: 800000 },
-  ];
+  const p = usePelanggan();
+  const storeName = (id: string) => p.stores.find((s) => s.id === id)?.name ?? id;
 
   return (
-    <PageLayout 
-      title="Pelanggan" 
-      subtitle="Kelola data pelanggan"
-      actions={
-        <button className="btn btn-primary">
-          <i className="fas fa-plus"></i> Tambah Pelanggan
-        </button>
-      }
+    <PageLayout
+      title="Pelanggan"
+      subtitle="CRM multi-cabang, tier, dan loyalty point"
     >
-      <section className="summary-cards">
-        <SummaryCard title="Total Pelanggan" value="4" percentage={0} icon="fa-users" iconBg="bg-blue" />
-        <SummaryCard title="Pelangan Aktif" value="4" percentage={0} icon="fa-user-check" iconBg="bg-green" />
-        <SummaryCard title="Total Transaksi" value="63" percentage={0} icon="fa-shopping-bag" iconBg="bg-purple" />
-      </section>
-      <section className="chart-section">
-        <div className="section-header">
-          <h2 className="section-title">Daftar Pelanggan</h2>
-          <input type="text" placeholder="Cari pelanggan..." className="input-search" />
-        </div>
-        <div className="table-container">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Nama</th>
-                <th>Email</th>
-                <th>Telepon</th>
-                <th className="text-right">Transaksi</th>
-                <th className="text-right">Total Belanja</th>
-                <th className="text-center">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {customers.map((c) => (
-                <tr key={c.id}>
-                  <td className="font-medium">{c.name}</td>
-                  <td>{c.email}</td>
-                  <td>{c.phone}</td>
-                  <td className="text-right">{c.transactions}</td>
-                  <td className="text-right font-medium">Rp {c.spent.toLocaleString('id-ID')}</td>
-                  <td className="text-center">
-                    <button className="btn-icon text-blue-600"><i className="fas fa-eye"></i></button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <PelangganHeader
+        storeId={p.storeId}
+        onStore={p.setBranch}
+        q={p.q}
+        onQ={p.setSearch}
+        onAdd={() => noop('Tambah Pelanggan')}
+        onExport={() => noop('Export CSV')}
+        onBroadcast={() => noop('Broadcast Promo')}
+        stores={p.stores}
+      />
+
+      <PelangganKpi kpi={p.kpi} />
+      <PelangganCharts growth={p.growthSeries} tier={p.tierDist} />
+
+      <PelangganTable
+        rows={p.slice}
+        page={p.page}
+        totalPages={p.totalPages}
+        pageSize={p.pageSize}
+        onPage={p.setPage}
+        selected={p.selected}
+        onToggleOne={p.toggleOne}
+        onToggleAll={p.toggleAll}
+        onDetail={(c) => noop(`Detail ${c.name}`)}
+        onEdit={(c) => noop(`Edit ${c.name}`)}
+        onDelete={(c) => noop(`Hapus ${c.name}`)}
+        storeName={storeName}
+      />
     </PageLayout>
   );
 };

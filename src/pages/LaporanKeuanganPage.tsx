@@ -1,66 +1,59 @@
 ﻿import React from 'react';
 import { PageLayout } from '../components/PageLayout';
-import { SummaryCard } from '../components/SummaryCard';
+import LaporanKeuanganHeader from '../components/LaporanKeuanganHeader';
+import LaporanKeuanganKpi from '../components/LaporanKeuanganKpi';
+import LaporanKeuanganCharts from '../components/LaporanKeuanganCharts';
+import LaporanKeuanganTable from '../components/LaporanKeuanganTable';
+import { useLaporanKeuangan } from '../lib/useLaporanKeuangan';
 
-/**
- * Laporan Keuangan Page
- */
+import type { PlRow } from '../components/LaporanKeuanganTable';
+type Group = { key: 'income' | 'cogs' | 'opex' | 'net'; label: string; rows: PlRow[] };
+
+const noop = (label: string) => alert(`Aksi "${label}" diproses (mock).`);
+
 const LaporanKeuanganPage: React.FC = () => {
-  const summary = [
-    { title: 'Total Pendapatan', value: 'Rp 130jt', icon: 'fa-arrow-up', iconBg: 'bg-green' },
-    { title: 'Total Pengeluaran', value: 'Rp 110jt', icon: 'fa-arrow-down', iconBg: 'bg-red' },
-    { title: 'Laba Bersih', value: 'Rp 20jt', icon: 'fa-wallet', iconBg: 'bg-blue' },
-    { title: 'Margin', value: '15.4%', icon: 'fa-percent', iconBg: 'bg-purple' },
-  ];
+  const k = useLaporanKeuangan();
 
-  const financialData = [
-    { category: 'Pendapatan Penjualan', amount: 125000000, type: 'income' },
-    { category: 'Pendapatan Lainnya', amount: 5000000, type: 'income' },
-    { category: 'HPP', amount: 75000000, type: 'expense' },
-    { category: 'Beban Operasional', amount: 25000000, type: 'expense' },
-    { category: 'Beban Pemasaran', amount: 10000000, type: 'expense' },
+  const groups: Group[] = [
+    { key: 'income', label: 'Pendapatan', rows: k.pl.income },
+    { key: 'cogs',   label: 'Harga Pokok Penjualan (HPP)', rows: k.pl.cogs },
+    { key: 'opex',   label: 'Beban Operasional', rows: k.pl.opex },
+    { key: 'net',    label: 'Laba Bersih', rows: k.pl.net },
   ];
 
   return (
-    <PageLayout 
-      title="Laporan Keuangan" 
-      subtitle="Analisa keuangan bisnis"
-      actions={
-        <button className="btn btn-secondary">
-          <i className="fas fa-download"></i> Export
-        </button>
-      }
+    <PageLayout
+      title="Laporan Keuangan"
+      subtitle="Laba rugi, cash flow, dan profitabilitas multi-cabang"
     >
-      <section className="summary-cards">
-        {summary.map((item, idx) => (
-          <SummaryCard key={idx} title={item.title} value={item.value} percentage={0} icon={item.icon} iconBg={item.iconBg} />
-        ))}
-      </section>
-      <section className="chart-section">
-        <div className="section-header">
-          <h2 className="section-title">Laporan Laba Rugi</h2>
+      <LaporanKeuanganHeader
+        storeId={k.filters.storeId}
+        onStore={(v) => k.setF('storeId', v)}
+        range={k.filters.range}
+        onRange={(r) => k.applyRange(r)}
+        dateFrom={k.filters.dateFrom}
+        dateTo={k.filters.dateTo}
+        onDateFrom={(d) => k.setF('dateFrom', d)}
+        onDateTo={(d) => k.setF('dateTo', d)}
+        onExport={() => noop('Export PDF/Excel')}
+        onPrint={() => noop('Cetak laporan')}
+      />
+
+      <LaporanKeuanganKpi kpi={k.kpi} />
+      <LaporanKeuanganCharts cashFlow={k.cashFlow} byStore={k.byStore} expense={k.expenseBreakdown} />
+
+      <div className="card">
+        <div className="section-header" style={{ marginBottom: 8 }}>
+          <h3 className="section-title">Tabel Laba Rugi (P&amp;L)</h3>
+          <span className="text-muted" style={{ fontSize: 11 }}>% dihitung terhadap Total Pendapatan</span>
         </div>
-        <div className="table-container">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Kategori</th>
-                <th className="text-right">Jumlah</th>
-              </tr>
-            </thead>
-            <tbody>
-              {financialData.map((item, idx) => (
-                <tr key={idx}>
-                  <td>{item.category}</td>
-                  <td className={`text-right font-medium ${item.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>
-                    {item.type === 'income' ? '+' : '-'} Rp {item.amount.toLocaleString('id-ID')}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 100px 60px', gap: 8, padding: '4px 12px', fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.4, fontWeight: 600 }}>
+          <span>Kategori Akun</span>
+          <span style={{ textAlign: 'right' }}>Nominal (Rp)</span>
+          <span style={{ textAlign: 'right' }}>%</span>
         </div>
-      </section>
+        <LaporanKeuanganTable groups={groups} base={k.pl.base} />
+      </div>
     </PageLayout>
   );
 };

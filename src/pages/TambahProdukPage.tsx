@@ -1,71 +1,86 @@
-﻿import React from 'react';
+﻿import React, { useState } from 'react';
 import { PageLayout } from '../components/PageLayout';
+import { ProductFiltersBar } from '../components/ProductFiltersBar';
+import { ProductTable } from '../components/ProductTable';
+import { ProductForm } from '../components/ProductForm';
+import { ProductDetailDrawer } from '../components/ProductDetailDrawer';
+import { useProductCatalog } from '../lib/useProductCatalog';
+import type { Product } from '../lib/product.types';
 
-/**
- * Tambah Produk Page
- */
+type View = 'list' | 'form';
+
 const TambahProdukPage: React.FC = () => {
+  const cat = useProductCatalog();
+  const [view, setView] = useState<View>('list');
+  const [editing, setEditing] = useState<Product | null>(null);
+  const [detail, setDetail] = useState<Product | null>(null);
+
+  const goCreate = () => { setEditing(null); setView('form'); };
+  const goEdit   = (p: Product) => { setEditing(p); setView('form'); setDetail(null); };
+  const goList   = () => { setEditing(null); setView('list'); };
+
+  const onSubmit = (data: Omit<Product, 'id' | 'createdAt'>) => {
+    alert(`Produk "${data.name}" disimpan (mock).`);
+    goList();
+  };
+  const onDelete = (p: Product) => {
+    alert(`Produk ${p.name} dihapus (mock).`);
+  };
+
   return (
-    <PageLayout 
-      title="Tambah Produk" 
-      subtitle="Tambah produk baru ke inventori"
+    <PageLayout
+      title="Manajemen Produk"
+      subtitle="Daftar produk, tambah / edit, dan detail inventori"
+      actions={
+        view === 'list' ? (
+          <button className="btn btn-primary btn-sm" onClick={goCreate}>
+            <i className="fas fa-plus"></i> Tambah Produk
+          </button>
+        ) : (
+          <button className="btn btn-secondary btn-sm" onClick={goList}>
+            <i className="fas fa-arrow-left"></i> Kembali ke Daftar
+          </button>
+        )
+      }
     >
-      <section className="chart-section">
-        <div className="section-header">
-          <h2 className="section-title">Form Tambah Produk</h2>
-        </div>
-        <form className="form-container">
-          <div className="form-grid">
-            <div className="form-group">
-              <label className="form-label">Nama Produk</label>
-              <input type="text" className="form-input" placeholder="Masukkan nama produk" />
-            </div>
-            <div className="form-group">
-              <label className="form-label">Kategori</label>
-              <select className="form-input">
-                <option>Pilih kategori</option>
-                <option>Kopi</option>
-                <option>Teh</option>
-                <option>Minuman</option>
-              </select>
-            </div>
-            <div className="form-group">
-              <label className="form-label">Harga</label>
-              <input type="number" className="form-input" placeholder="0" />
-            </div>
-            <div className="form-group">
-              <label className="form-label">Stok</label>
-              <input type="number" className="form-input" placeholder="0" />
-            </div>
-            <div className="form-group">
-              <label className="form-label">Satuan</label>
-              <select className="form-input">
-                <option>Pilih satuan</option>
-                <option>Pcs</option>
-                <option>Kg</option>
-                <option>Pack</option>
-              </select>
-            </div>
-            <div className="form-group">
-              <label className="form-label">Status</label>
-              <select className="form-input">
-                <option>Aktif</option>
-                <option>Nonaktif</option>
-              </select>
-            </div>
-          </div>
-          <div className="form-group">
-            <label className="form-label">Deskripsi</label>
-            <textarea className="form-input" rows={3} placeholder="Deskripsi produk..."></textarea>
-          </div>
-          <div className="form-actions">
-            <button type="submit" className="btn btn-primary">
-              <i className="fas fa-save"></i> Simpan
-            </button>
-            <button type="button" className="btn btn-secondary">Batal</button>
-          </div>
-        </form>
-      </section>
+      <div className="pd-tabs" role="tablist">
+        <button className={`pd-tab ${view === 'list' ? 'active' : ''}`} onClick={goList} role="tab" aria-selected={view === 'list'}>
+          <i className="fas fa-list"></i> Daftar Produk
+        </button>
+        <button className={`pd-tab ${view === 'form' ? 'active' : ''}`} onClick={goCreate} role="tab" aria-selected={view === 'form'}>
+          <i className="fas fa-plus-circle"></i> {editing ? 'Edit Produk' : 'Tambah Produk'}
+        </button>
+      </div>
+
+      {view === 'list' ? (
+        <>
+          <ProductFiltersBar
+            filters={cat.filters}
+            onChange={cat.setF}
+            onReset={cat.reset}
+            onCreate={goCreate}
+          />
+          <ProductTable
+            rows={cat.slice}
+            page={cat.page}
+            totalPages={cat.totalPages}
+            pageSize={cat.pageSize}
+            onPage={cat.setPage}
+            onOpen={setDetail}
+            onEdit={goEdit}
+            onDelete={onDelete}
+          />
+        </>
+      ) : (
+        <ProductForm key={editing?.id ?? "new"} initial={editing} onSubmit={onSubmit} onCancel={goList} />
+      )}
+
+      <ProductDetailDrawer
+        open={!!detail}
+        onClose={() => setDetail(null)}
+        product={detail}
+        onEdit={goEdit}
+      />
     </PageLayout>
   );
 };

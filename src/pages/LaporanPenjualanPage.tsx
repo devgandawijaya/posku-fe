@@ -1,60 +1,43 @@
 ﻿import React from 'react';
 import { PageLayout } from '../components/PageLayout';
-import { SummaryCard } from '../components/SummaryCard';
+import LaporanHeader from '../components/LaporanHeader';
+import LaporanKpi from '../components/LaporanKpi';
+import LaporanCharts from '../components/LaporanCharts';
+import LaporanFilters from '../components/LaporanFilters';
+import LaporanTable from '../components/LaporanTable';
+import { useLaporan } from '../lib/useLaporan';
 
-/**
- * Laporan Penjualan Page
- */
+const noop = (label: string) => alert(`Aksi "${label}" diproses (mock).`);
+
 const LaporanPenjualanPage: React.FC = () => {
-  const summary = [
-    { title: 'Hari Ini', value: 'Rp 2.500.000', icon: 'fa-calendar-day', iconBg: 'bg-blue' },
-    { title: 'Minggu Ini', value: 'Rp 15.000.000', icon: 'fa-calendar-week', iconBg: 'bg-green' },
-    { title: 'Bulan Ini', value: 'Rp 65.000.000', icon: 'fa-calendar-alt', iconBg: 'bg-purple' },
-    { title: 'Pertumbuhan', value: '+15.3%', icon: 'fa-chart-line', iconBg: 'bg-green' },
-  ];
-
-  const salesData = [65, 45, 80, 55, 90, 70, 85];
-  const salesLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+  const l = useLaporan();
 
   return (
-    <PageLayout 
-      title="Laporan Penjualan" 
-      subtitle="Analisa performa penjualan"
-      actions={
-        <button className="btn btn-secondary">
-          <i className="fas fa-download"></i> Export
-        </button>
-      }
+    <PageLayout
+      title="Laporan Penjualan"
+      subtitle="Analisis performa penjualan multi-cabang"
     >
-      <section className="summary-cards">
-        {summary.map((item, idx) => (
-          <SummaryCard key={idx} title={item.title} value={item.value} percentage={0} icon={item.icon} iconBg={item.iconBg} />
-        ))}
-      </section>
-      <section className="chart-section">
-        <div className="section-header">
-          <h2 className="section-title">Grafik Penjualan</h2>
-          <select className="input-search">
-            <option>7 Hari Terakhir</option>
-            <option>30 Hari Terakhir</option>
-            <option>Bulan Ini</option>
-          </select>
-        </div>
-        <div className="chart-placeholder">
-          <div className="chart-bars">
-            {salesData.map((height, index) => (
-              <div key={index} className="chart-bar" style={{ height: `${height}%` }}>
-                <span className="bar-tooltip">{height}%</span>
-              </div>
-            ))}
-          </div>
-          <div className="chart-labels">
-            {salesLabels.map((label, index) => (
-              <span key={index}>{label}</span>
-            ))}
-          </div>
-        </div>
-      </section>
+      <LaporanHeader
+        storeId={l.filters.storeId}
+        onStore={(v) => l.setF('storeId', v)}
+        range={l.filters.range}
+        onRange={(r) => l.applyRange(r)}
+        dateFrom={l.filters.dateFrom}
+        dateTo={l.filters.dateTo}
+        onDateFrom={(d) => l.setF('dateFrom', d)}
+        onDateTo={(d) => l.setF('dateTo', d)}
+        onExport={(kind) => noop(`Export ${kind.toUpperCase()}`)}
+      />
+
+      <LaporanKpi kpi={l.kpi} />
+      <LaporanCharts line={l.lineSeries} grouped={l.groupedByStore} donut={l.donutByPayment} />
+      <LaporanFilters filters={l.filters} onChange={l.setF} onReset={l.reset} />
+
+      <LaporanTable
+        rows={l.filtered}
+        onDetail={(t) => noop(`Detail ${t.invoiceNo}`)}
+        onPrint={(t) => noop(`Print ${t.invoiceNo}`)}
+      />
     </PageLayout>
   );
 };
