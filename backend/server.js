@@ -14,7 +14,7 @@ app.use(cors({
 const users = [
   {
     id: 1,
-    username: 'admingmail.com',
+    username: 'admin@gmail.com',
     password: '11291092',
     email: 'admin@adhivasindo.com',
     name: 'Admin User',

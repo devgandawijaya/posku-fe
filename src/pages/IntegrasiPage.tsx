@@ -1,47 +1,74 @@
-﻿import React from 'react';
+import React, { useState } from 'react';
 import { PageLayout } from '../components/PageLayout';
+import IntHeader from '../components/IntHeader';
+import IntKpi from '../components/IntKpi';
+import { IntCategoryBar, IntGrid, IntConfigModal } from '../components/IntGrid';
+import { useIntegrasi } from '../lib/useIntegrasi';
+import type { Integration } from '../lib/integrasi.types';
 
-/**
- * Integrasi Page
- */
+const noop = (label: string) => alert(`Aksi "${label}" diproses (mock).`);
+
 const IntegrasiPage: React.FC = () => {
-  const integrations = [
-    { id: 1, name: 'Midtrans Payment', status: 'Aktif', type: 'Payment Gateway', icon: 'fa-credit-card' },
-    { id: 2, name: 'Xendit', status: 'Aktif', type: 'Payment Gateway', icon: 'fa-credit-card' },
-    { id: 3, name: 'GoJek API', status: 'Nonaktif', type: 'Delivery', icon: 'fa-motorcycle' },
-    { id: 4, name: 'Grab API', status: 'Nonaktif', type: 'Delivery', icon: 'fa-truck' },
-    { id: 5, name: 'WhatsApp Business', status: 'Aktif', type: 'Notification', icon: 'fa-whatsapp' },
-  ];
+  const it = useIntegrasi();
+  const storeName = (id: string) => it.stores.find((s) => s.id === id)?.name ?? id;
+
+  const [configFor, setConfigFor] = useState<Integration | null>(null);
 
   return (
-    <PageLayout 
-      title="Integrasi" 
-      subtitle="Kelola integrasi dengan pihak ketiga"
-    >
+    <PageLayout title="Integrasi" subtitle="Hubungkan POS dengan payment, delivery, marketplace, accounting, dan sistem internal">
+      <IntKpi kpi={it.kpi} />
+
+      <IntCategoryBar
+        items={it.byCategory}
+        active={it.cat}
+        onPick={(k) => it.setCat(k as typeof it.cat)}
+        totalAll={it.items.length}
+      />
+
+      <IntHeader
+        q={it.q}
+        onQ={it.setQ}
+        status={it.status}
+        onStatus={it.setStatus}
+        scope={it.scope}
+        onScope={it.setScope}
+        onExport={() => noop('Export Integrasi')}
+        role={it.role}
+        canExport={it.can(it.role, 'export')}
+        totalAll={it.items.length}
+        totalShown={it.filtered.length}
+      />
+
       <section className="chart-section">
         <div className="section-header">
           <h2 className="section-title">Daftar Integrasi</h2>
+          <span className="badge badge-info">Tenant company_id aktif</span>
         </div>
-        <div className="integration-grid">
-          {integrations.map((int) => (
-            <div key={int.id} className="integration-card">
-              <div className="integration-icon">
-                <i className={`fas ${int.icon}`}></i>
-              </div>
-              <div className="integration-info">
-                <h3 className="integration-name">{int.name}</h3>
-                <span className="integration-type">{int.type}</span>
-              </div>
-              <div className="integration-status">
-                <span className={`badge ${int.status === 'Aktif' ? 'badge-success' : 'badge-danger'}`}>
-                  {int.status}
-                </span>
-              </div>
-              <button className="btn btn-sm btn-secondary">Konfigurasi</button>
-            </div>
-          ))}
-        </div>
+        <IntGrid
+          items={it.filtered}
+          storeName={storeName}
+          onConfigure={(i) => setConfigFor(i)}
+          onConnect={(i) => it.connect(i.id)}
+          onDisconnect={(i) => it.disconnect(i.id)}
+          canConnect={it.can(it.role, 'connect')}
+          canConfigure={it.can(it.role, 'configure')}
+        />
       </section>
+
+      <IntConfigModal
+        open={configFor !== null}
+        integration={configFor}
+        stores={it.stores}
+        onClose={() => setConfigFor(null)}
+        onSave={(patch) => {
+          if (configFor) {
+            it.setScopeSt(configFor.id, patch.scope, patch.storeIds);
+            it.updateMeta(configFor.id, patch.meta);
+          }
+          setConfigFor(null);
+        }}
+        onTest={() => configFor ? it.testConnection(configFor.id) : { ok: false, latencyMs: 0, message: 'Pilih integrasi' }}
+      />
     </PageLayout>
   );
 };

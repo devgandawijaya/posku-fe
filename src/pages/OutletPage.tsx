@@ -1,70 +1,79 @@
-﻿import React from 'react';
+﻿import React, { useState } from 'react';
 import { PageLayout } from '../components/PageLayout';
-import { SummaryCard } from '../components/SummaryCard';
+import OutletHeader from '../components/OutletHeader';
+import OutletKpi from '../components/OutletKpi';
+import OutletCharts from '../components/OutletCharts';
+import OutletTable from '../components/OutletTable';
+import OutletFormModal from '../components/OutletFormModal';
+import { useOutlet } from '../lib/useOutlet';
+import type { Outlet } from '../lib/outlet.types';
 
-/**
- * Outlet Page
- */
+const noop = (label: string) => alert(`Aksi "${label}" diproses (mock).`);
+
 const OutletPage: React.FC = () => {
-  const outlets = [
-    { id: 1, name: 'Toko Pusat', address: 'Jl. Merdeka No. 1', phone: '021-123456', manager: 'Ahmad Rizal', status: 'Aktif' },
-    { id: 2, name: 'Cabang Utara', address: 'Jl. Utara No. 10', phone: '021-234567', manager: 'Siti Nurhaliza', status: 'Aktif' },
-    { id: 3, name: 'Cabang Selatan', address: 'Jl. Selatan No. 5', phone: '021-345678', manager: 'Budi Santoso', status: 'Nonaktif' },
-  ];
+  const o = useOutlet();
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<Outlet | null>(null);
+
+  const openAdd = () => { if (!o.can(o.role, 'create')) return; setEditing(null); setFormOpen(true); };
+  const openEdit = (row: Outlet) => { setEditing(row); setFormOpen(true); };
 
   return (
-    <PageLayout 
-      title="Outlet" 
-      subtitle="Kelola cabang/outlet"
-      actions={
-        <button className="btn btn-primary">
-          <i className="fas fa-plus"></i> Tambah Outlet
-        </button>
-      }
-    >
-      <section className="summary-cards">
-        <SummaryCard title="Total Outlet" value="3" percentage={0} icon="fa-store" iconBg="bg-blue" />
-        <SummaryCard title="Outlet Aktif" value="2" percentage={0} icon="fa-check-circle" iconBg="bg-green" />
-        <SummaryCard title="Outlet Nonaktif" value="1" percentage={0} icon="fa-times-circle" iconBg="bg-red" />
-      </section>
+    <PageLayout title="Outlet" subtitle="Manajemen cabang / outlet per perusahaan (multi-tenant SaaS)">
+      <OutletHeader
+        status={o.status}
+        onStatus={o.setStatusFilter}
+        trxFilter={o.trxFilter}
+        onTrx={o.setTrxType}
+        q={o.q}
+        onQ={o.setSearch}
+        onAdd={openAdd}
+        onExport={() => noop('Export Outlet CSV')}
+        role={o.role}
+        canCreate={o.can(o.role, 'create')}
+        canExport={o.can(o.role, 'export')}
+      />
+
+      <OutletKpi kpi={o.kpi} />
+      <OutletCharts
+        salesByOutlet={o.salesByOutlet}
+        trxByOutlet={o.trxByOutlet}
+        salesTrend={o.salesTrend}
+        statusDist={o.statusDist}
+        trxDist={o.trxDist}
+        newOutletTrend={o.newOutletTrend}
+      />
+
       <section className="chart-section">
         <div className="section-header">
           <h2 className="section-title">Daftar Outlet</h2>
+          <span className="badge badge-info">Tenant company_id aktif · {o.items.length} total</span>
         </div>
-        <div className="table-container">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Nama Outlet</th>
-                <th>Alamat</th>
-                <th>Telepon</th>
-                <th>Manager</th>
-                <th className="text-center">Status</th>
-                <th className="text-center">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {outlets.map((o) => (
-                <tr key={o.id}>
-                  <td className="font-medium">{o.name}</td>
-                  <td>{o.address}</td>
-                  <td>{o.phone}</td>
-                  <td>{o.manager}</td>
-                  <td className="text-center">
-                    <span className={`badge ${o.status === 'Aktif' ? 'badge-success' : 'badge-danger'}`}>
-                      {o.status}
-                    </span>
-                  </td>
-                  <td className="text-center">
-                    <button className="btn-icon text-blue-600 mr-2"><i className="fas fa-edit"></i></button>
-                    <button className="btn-icon text-red-600"><i className="fas fa-trash"></i></button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <OutletTable
+          rows={o.slice}
+          page={o.page}
+          totalPages={o.totalPages}
+          pageSize={o.pageSize}
+          onPage={o.setPage}
+          onEdit={openEdit}
+          onDelete={(r) => o.deleteOutlet(r.id)}
+          onToggle={(r) => o.toggleStatus(r.id)}
+          canEdit={o.can(o.role, 'edit')}
+          canDelete={o.can(o.role, 'delete')}
+          canToggle={o.can(o.role, 'toggle')}
+        />
       </section>
+
+      <OutletFormModal
+        open={formOpen}
+        initial={editing}
+        onClose={() => setFormOpen(false)}
+        onSubmit={(data) => {
+          if (editing) o.updateOutlet(editing.id, data);
+          else o.addOutlet(data);
+          setFormOpen(false);
+        }}
+      />
     </PageLayout>
   );
 };
