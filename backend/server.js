@@ -1,7 +1,7 @@
-const express = require('express');
+﻿const express = require('express');
 const cors = require('cors');
 const app = express();
-const PORT = 2041;
+const PORT = process.env.PORT || 2042;
 
 // Middleware
 app.use(express.json());
@@ -14,7 +14,7 @@ app.use(cors({
 const users = [
   {
     id: 1,
-    username: 'admingmail.com',
+    username: 'admin@gmail.com',
     password: '11291092',
     email: 'admin@adhivasindo.com',
     name: 'Admin User',
@@ -95,19 +95,19 @@ app.options('*', (req, res) => {
 
 // Start server
 app.listen(PORT, () => {
-  console.log(`🚀 POSKU Backend Server running on port ${PORT}`);
-  console.log(`📍 API Base URL: http://localhost:${PORT}`);
-  console.log(`🔐 Test Login: admingmail.com / 11291092`);
-  console.log(`💡 CORS enabled for development ports: 5173-5176`);
+  console.log(`ðŸš€ POSKU Backend Server running on port ${PORT}`);
+  console.log(`ðŸ“ API Base URL: http://localhost:${PORT}`);
+  console.log(`ðŸ” Test Login: admingmail.com / 11291092`);
+  console.log(`ðŸ’¡ CORS enabled for development ports: 5173-5176`);
 });
 
 // Graceful shutdown
 process.on('SIGTERM', () => {
-  console.log('🛑 SIGTERM received, shutting down gracefully');
+  console.log('ðŸ›‘ SIGTERM received, shutting down gracefully');
   process.exit(0);
 });
 
 process.on('SIGINT', () => {
-  console.log('🛑 SIGINT received, shutting down gracefully');
+  console.log('ðŸ›‘ SIGINT received, shutting down gracefully');
   process.exit(0);
 });

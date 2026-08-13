@@ -1,0 +1,25 @@
+﻿/* Layout positioning only — design tokens live in src/styles/theme.css */
+
+.dashboard-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-body);
+}
+
+.dashboard-main {
+  flex: 1;
+  padding-top: 60px;          /* fixed navbar height */
+  padding-bottom: 24px;
+  width: 100%;
+}
+
+.dashboard-container {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+@media (min-width: 768px)  { .dashboard-container { padding: 0 20px; } }
+@media (min-width: 1280px) { .dashboard-container { padding: 0 24px; } }

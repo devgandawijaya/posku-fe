@@ -1,57 +1,67 @@
+﻿import React, { useCallback } from 'react';
+import { PageLayout } from '../components/PageLayout';
+import { DashboardFilters } from '../components/DashboardFilters';
+import { ShiftPanel } from '../components/ShiftPanel';
+import { AlertsCenter } from '../components/AlertsCenter';
+import { TenantStoreMonitor } from '../components/TenantStoreMonitor';
+import { KpiRow } from '../components/KpiRow';
+import { PaymentMixList } from '../components/PaymentMixList';
+import { useDashboardData } from '../lib/useDashboardData';
+import { formatIDR, formatNumber } from '../lib/format';
 
-import { useNavigate } from 'react-router-dom';
-import { storageService } from '../services/storage.service';
+const initialFilters = {
+  tenantId: 'all', storeId: 'all', cashier: 'all', shift: 'all', payment: 'all', range: 'today' as const,
+};
 
 const DashboardPage: React.FC = () => {
-  const navigate = useNavigate();
-  const employee = storageService.getEmployee();
-
-  const handleLogout = () => {
-    storageService.clearAuth();
-    navigate('/login', { replace: true });
-  };
-
-  if (!employee) {
-    return <div className="text-center py-20">Loading user data...</div>;
-  }
+  const { filters, setFilters, alerts, shifts, tenants, profit, payments, inventory, saas, totals } = useDashboardData();
+  const reset = useCallback(() => setFilters(initialFilters), [setFilters]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-8">
-      <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl p-10">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-4xl font-bold text-indigo-700">
-            Selamat Datang, {employee.name}!
-          </h1>
-          <button
-            onClick={handleLogout}
-            className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium"
-          >
-            Logout
+    <PageLayout
+      title="Dashboard Operasional"
+      subtitle="Shift · Cash · Multi-Tenant · KPI · Alert"
+      actions={
+        <>
+          <span className="badge badge-success" style={{ alignSelf: 'center' }}>
+            <i className="fas fa-circle" style={{ fontSize: 6, marginRight: 4 }}></i> Live
+          </span>
+          <button className="btn btn-secondary btn-sm">
+            <i className="fas fa-file-export"></i> Export
           </button>
+        </>
+      }
+    >
+      <DashboardFilters filters={filters} onChange={setFilters} onReset={reset} />
+
+
+      <KpiRow profit={profit} payments={payments} inventory={inventory} saas={saas} />
+      <ShiftPanel shifts={shifts} totals={totals} />
+
+      <TenantStoreMonitor stores={tenants} />
+
+      <div className="charts-grid">
+        <AlertsCenter alerts={alerts} />
+        <PaymentMixList payments={payments} />
+      </div>
+
+      <div className="card" style={{ marginTop: 16 }}>
+        <div className="section-header" style={{ marginBottom: 4 }}>
+          <h3 className="section-title">
+            <i className="fas fa-receipt" style={{ marginRight: 6, color: 'var(--primary)' }}></i>
+            Ringkasan Hari Ini
+          </h3>
+          <span className="text-muted" style={{ fontSize: 12 }}>{formatNumber(totals.orders)} transaksi</span>
         </div>
-        <div className="grid grid-cols-3 gap-6">
-          <div className="bg-blue-50 p-6 rounded-xl">
-            <p className="text-sm text-gray-600">Perusahaan</p>
-            <p className="text-xl font-bold text-blue-700">
-              {employee.company?.name || '-'}
-            </p>
-          </div>
-          <div className="bg-green-50 p-6 rounded-xl">
-            <p className="text-sm text-gray-600">Toko</p>
-            <p className="text-xl font-bold text-green-700">
-              {employee.store?.name || '-'}
-            </p>
-          </div>
-          <div className="bg-purple-50 p-6 rounded-xl">
-            <p className="text-sm text-gray-600">Role</p>
-            <p className="text-xl font-bold text-purple-700 capitalize">
-              {employee.role}
-            </p>
-          </div>
+        <div className="cash-summary" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+          <div className="cash-cell"><div className="lbl">Revenue</div><div className="val">{formatIDR(totals.revenue, { compact: true })}</div></div>
+          <div className="cash-cell in"><div className="lbl">Avg Ticket</div><div className="val">{formatIDR(totals.avgTicket, { compact: true })}</div></div>
+          <div className="cash-cell"><div className="lbl">Orders</div><div className="val">{formatNumber(totals.orders)}</div></div>
+          <div className="cash-cell out"><div className="lbl">Shift Aktif</div><div className="val">{shifts.filter((s) => s.status !== 'closed').length}</div></div>
         </div>
       </div>
-    </div>
+    </PageLayout>
   );
 };
 
-export default DashboardPage; // HARUS DEFAULT EXPORT!
+export default DashboardPage;
